@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KITE MASTER 🪁</title>
+<meta name="claude:search" content="999 level वाला पतंगबाज़ी का खेल। लिखे हुए बटनों से पतंग उड़ाएँ और पेंच लड़ाकर दूसरी पतंगें काटें। Hindi kite fighting game.">
+<style>
+:root{box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#14233b}
+body{display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;color:#fff;text-align:center;font-weight:700}
+#sky{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#panel{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+button{font:700 19px system-ui,sans-serif;padding:14px 6px;border:0;border-radius:10px;background:#ffd23f;color:#14233b;touch-action:none}
+button.on{background:#fff}
+#pull{background:#ff7aa2}#pull.on{background:#fff}
+#box{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#14233bcc;color:#fff;text-align:center;padding:20px;font-size:18px}
+#box[hidden],#menu[hidden]{display:none}
+#mb{font-size:15px;padding:6px 14px;margin-left:8px}
+#menu{position:fixed;inset:0;overflow:auto;background:#14233b;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 30px;z-index:5}
+#menu button{font-size:15px;padding:9px 10px;margin:3px}
+.it{display:flex;align-items:center;gap:6px;border-bottom:1px solid #fff3;padding:6px 0;font-size:15px}.it span{flex:1}
+.dot{width:20px;height:20px;transform:rotate(45deg);border:2px solid #fff}
+body.lh #panel{direction:rtl}
+button{box-shadow:0 4px 0 #0006;border-radius:16px}
+button:active,button.on{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+#panel{background:linear-gradient(#7a3b2e,#3d1c2a)}
+#top{background:linear-gradient(90deg,#d11f5a,#ff8a1f);text-shadow:0 1px 2px #0008}
+#box{background:#14233baa;font-weight:700}
+#menu{background:linear-gradient(#2a1b5c,#14233b)}
+.it{background:#ffffff17;border:0;border-radius:14px;padding:10px;margin:8px 0}
+#panel{grid-template-columns:repeat(4,1fr);gap:6px;padding:6px}
+#panel button{border-radius:12px;padding-inline:2px;line-height:1.2}
+.pic{width:48px;height:52px;flex:none}
+.shop{display:flex;justify-content:center;gap:10px;background:linear-gradient(#ffd23f,#ff8a1f);border-radius:14px;padding:12px;margin:10px 0;border-top:12px dashed #d11f5a}
+#box{overflow:auto;justify-content:safe center}
+@media (orientation:landscape) and (max-height:600px){#top{padding-top:calc(env(safe-area-inset-top,0px) + 2px);padding-bottom:2px;font-size:14px}#mb{padding:3px 10px}#panel{padding:4px env(safe-area-inset-right,0px) 6px env(safe-area-inset-left,0px)}#panel button{padding-block:6px!important}#box{font-size:15px;gap:6px;padding:8px}}
+#kai{position:absolute;top:28%;left:0;right:0;z-index:2;pointer-events:none;text-align:center;font-size:min(12vw,64px);font-weight:900;color:#ffd23f;text-shadow:0 3px 0 #d11f5a,0 0 12px #000a}
+#login{position:fixed;inset:0;z-index:9;background:#14233b;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center}#login[hidden]{display:none}#pname{font-size:20px;padding:12px;border-radius:10px;border:0;text-align:center;user-select:text;-webkit-user-select:text}
+</style>
+</head>
+<body>
+<div id="top"><div id="num"></div><div id="rank"></div><span id="stat"></span><button id="who" style="font-size:15px;padding:6px 10px">👤</button><button id="mb">☰ मेनू</button></div>
+<div id="sky"><canvas id="c"></canvas><div id="kai" hidden>KAI PO CHE!</div><div id="box"><div id="txt"></div><button id="go"></button><button id="again">लेवल 1 से शुरू करो</button></div></div>
+<div id="menu" hidden></div>
+<div id="login" hidden><b>🪁 अपने नाम से साइन-इन करें</b><input id="pname" maxlength="12" placeholder="आपका नाम" autocomplete="off"><button id="signin">साइन-इन</button></div>
+<div id="panel">
+<button id="pull">⬆ खींचो (काटो)</button><button id="loose">⬇ ढील दो</button>
+<button id="left">⬅ बाएँ</button><button id="right">दाएँ ➡</button>
+</div>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');
+const KC=['#e8336d','#ffd23f','#2bb673','#7b3fbf','#ff8a1f','#1d4ed8','#d11f3a','#00b4c5','#111111','#c99a00'],MC=['#ffffff','#ffd23f','#ff7aa2','#7dffb0','#c9a2ff','#ffb066','#9cc4ff','#ff6b6b','#6ff2ff','#ffe9a0'],
+CN=['गुलाबी','पीली','हरी','बैंगनी','नारंगी','नीली','लाल','फ़िरोज़ी','काली','सुनहरी'],PN=['सादी','गोल','पट्टी','दोरंगी','सितारा'],RN=['Common','Common','Rare','Epic','Legendary'],
+PLACE=['भारतीय गाँव','जयपुर','मुंबई की छतें','उत्सव नगर','सूर्यास्त','सर्दी का आसमान','हरा गाँव','स्वर्ण नगरी','महान आकाश','पतंग लोक'],SKY=['#5bb8e8','#9fd3f0','#f59e6c','#1c2a58'],
+D=Object.assign({fit:[0,0,1,1,0],fx:1,c:{0:1},lang:0,coins:0,gems:0,k:{0:1},m:{0:1},ek:0,em:0,day:0,last:'',sens:1,big:19,lh:0,vib:1,snd:1,mus:1,sky:-1},(()=>{try{return JSON.parse(localStorage.getItem('kmData'))}catch(e){}})());
+let ac,tab='home',sel={},ask=0;
+const TN=['🍃 शांत हवा','🌪 तेज़ हवा','🪙 दोगुने सिक्के','⚡ तेज़ विरोधी','🛡 मज़बूत विरोधी','✂ आपका माँझा तेज़','🪨 भारी पतंग','🪶 फुर्तीली पतंग','🔍 छोटी विरोधी पतंगें','🎉 लूट मेला: कटी पतंग धीरे गिरेगी'],T=()=>(level-1)%10;
+let net=null,code='',mates=[],kills=0,deaths=0,killer='',MA=.5,myPeer='',hit2='',note='';const seen={};
+const num=(v,a,b)=>Math.max(a,Math.min(b,+v||0));
+async function goOnline(c){note='जुड़ रहे हैं…';view();try{const room=window.claude&&await claude.use('room');if(!room)throw 0;const nr=await room.join('kite-'+c);if(net)await net.leave();net=nr;code=c;kills=0;mates=[];MA=.15+Math.random()*.7;
+ net.onPeers(ch=>{myPeer=(ch.peers.find(p=>p.sameTab)||{}).peer||'';const others=ch.peers.filter(p=>!p.sameTab&&p.kind=='viewer');mates=others.filter(p=>p.presence.k);
+  others.forEach(p=>{const d=num(p.presence.d,0,1e6);if(seen[p.peer]!==undefined&&d>seen[p.peer]&&p.presence.by===myPeer){kills++;D.coins+=20;gain(num(p.presence.c,0,49)|0);save();kaiPoChe()}seen[p.peer]=d});hud()},()=>{note='कनेक्शन टूट गया';solo()});
+ note='';$('menu').hidden=true;start()}catch(e){note='ऑनलाइन नहीं जुड़ पाए। दोस्त को इस गेम के Share से न्योता दें और दोनों साइन इन रहें।';view()}}
+function solo(){if(net){net.leave();net=null}mates=[];MA=.5;$('menu').hidden=true;start()}
+const names=new Set(),nm=v=>{const n=String(v||'').trim().slice(0,12);if(n)names.add(n);return n};
+const mate=p=>{const q=p.presence,k=Array.isArray(q.k)?q.k:[];return{peer:p.peer,ax:num(q.a,0,1)*W,x:num(k[0],0,1)*W,y:num(k[1],0,1)*H,pull:q.p===1,c:num(q.c,0,49)|0,fit:[0,1,2,3,4,5].map(i=>num(Array.isArray(q.f)?q.f[i]:0,0,[9,4,3,2,2,7][i])|0)}};
+function netStep(dt){hit2='';mates.forEach(p=>{const m=mate(p);if(cross([W*MA,H-30],[me.x,me.y],[m.ax,H-30],[m.x,m.y])){hit2=m.peer;if(m.pull&&!held.pull)hp-=dt*18;else if(!held.pull)hp-=dt*3}});if(hp<=0&&hit2){deaths++;killer=hit2}}
+function netSend(){if(net&&W&&H)net.presence({a:MA,k:play?[+(me.x/W).toFixed(3),+(me.y/H).toFixed(3)]:null,p:held.pull?1:0,c:D.ek,f:D.fit,d:deaths,by:killer,n:D.name}).catch(()=>{})}
+function drawMates(){mates.forEach(p=>{const q=p.presence,m=mate(p);man(m.ax,m.fit,nm(q.n)||'दोस्त');line(m.ax,m.x,m.y,'#ffd23f');kite(m.x,m.y,KC[m.c%10],0,m.c/10|0)})}
+let got='',gotAt=0;
+function gain(id){D.k[id]=(D.k[id]||0)+1;got='✔ मिली: '+CN[id%10]+' '+PN[id/10|0]+' पतंग';gotAt=Date.now();save()}
+// काटने पर आवाज़ और KAI PO CHE!
+const cutSound=new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3');cutSound.preload='auto';
+let kaiT,cutT;
+const RANKS=[[500,'👑 पतंग सम्राट'],[150,'💎 माँझा मास्टर'],[50,'🥇 उस्ताद'],[10,'🥈 पतंगबाज़'],[0,'🥉 नौसिखिया']];
+const rankText=()=>{const n=D.total||0;return RANKS.find(r=>n>=r[0])[1]+' • कुल कटी '+n};
+function kaiPoChe(){D.total=(D.total||0)+1;save();setTimeout(hud);
+ if(D.vib&&navigator.vibrate)navigator.vibrate(40);
+ if(D.snd){const bell=()=>[1047,1319,1568,2093].forEach((n,i)=>tone(n,.4,'triangle',.14,i*.1));
+  cutSound.currentTime=0;cutSound.play().catch(bell);clearTimeout(cutT);cutT=setTimeout(()=>cutSound.pause(),1500)}
+ $('kai').hidden=false;clearTimeout(kaiT);kaiT=setTimeout(()=>$('kai').hidden=true,1200)}
+function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function tone(f,d=.15,type='sine',vol=.1,after=0,to=f){if(!ac)return;const t0=ac.currentTime+after,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);o.frequency.linearRampToValueAtTime(to,t0+d);v.gain.setValueAtTime(vol,t0);v.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(v).connect(ac.destination);o.start(t0);o.stop(t0+d)}
+function beep(f){if(D.vib&&navigator.vibrate)navigator.vibrate(40);if(!D.snd)return;
+ if(f==880)[523,659,784,1047].forEach((n,i)=>tone(n,.25,'triangle',.14,i*.12));else if(f==160)tone(420,.7,'sawtooth',.1,0,90);else{tone(f,.1,'square',.07);tone(f*1.5,.2,'triangle',.12,.09)}}
+addEventListener('pointerdown',e=>{unlock();if(D.snd&&play&&e.target.id=='pull')tone(300,.18,'triangle',.12,0,800);if(D.snd&&play&&e.target.id=='loose')tone(600,.25,'sine',.1,0,250)},true);
+addEventListener('keydown',unlock,true);
+let step8=0;const TUNE=[0,4,7,9,12,9,7,4,2,7,9,7,4,2,0,-5];
+setInterval(()=>{if(!D.mus||!play||document.hidden)return;const n=262*2**(TUNE[step8%16]/12);tone(n,.26,'triangle',.05);if(step8%4==0)tone(n/2,.5,'sine',.07);if(step8%2==0)tone(90,.08,'sine',.12,0,50);step8++},280);
+setInterval(()=>{if(D.snd&&play&&!document.hidden&&(hit2||foes&&foes.some(f=>f.on)))tone(1200+Math.random()*900,.05,'sawtooth',.04)},110);
+function apply(){document.body.classList.toggle('lh',!!D.lh);document.querySelectorAll('#panel button').forEach(b=>b.style.fontSize=b.style.paddingBlock='');document.querySelectorAll('#panel button').forEach(b=>{b.style.fontSize=D.big-5+'px';b.style.paddingBlock=D.big-10+'px'})}
+const COL=['#2bb673','#7b3fbf','#ff8a1f','#1d4ed8','#d11f3a'];
+let W,H,level=1,me,foes,cut,need,hp,play=false,t=0,last=0,falls=[],loot=0,hit=false;
+const bg=Array.from({length:18},(_,i)=>({x:Math.random(),y:Math.random()*.62,p:Math.random()*9}));
+const held={pull:0,loose:0,left:0,right:0};
+try{level=Math.min(999,Math.max(1,+localStorage.getItem('patangLevel')||1))}catch(e){}
+function save(){try{localStorage.setItem('patangLevel',level);localStorage.setItem('kmData',JSON.stringify(D))}catch(e){}}
+function size(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}
+function foe(i){const R=Math.random,n=i%6,q=R(),id=(q<.7?R()*20:q<.9?20+R()*10:q<.98?30+R()*10:40+R()*10)|0;return{ax:W*[.08,.92,.22,.78,.34,.66][n],man:n,cx:W*(.2+R()*.6),cy:H*(.14+R()*.34),rx:W*(.1+R()*.25),ry:H*(.04+R()*.13),dir:R()<.5?-1:1,s2:.4+R()*2,q:R()*9,x:40+Math.random()*(W-80),y:50+Math.random()*H*.35,p:Math.random()*9,s:.5+Math.min(level,100)/110+(level%7)*.05+Math.random()*.2-.45+Math.random()*.6,hp:1,id,col:KC[id%10]}}
+function setup(){need=Math.min(15,1+Math.floor(level/8));cut=0;loot=0;hp=100;me={x:W/2,y:H*.5};falls=[];
+ foes=[];for(let i=0;i<(net?0:6);i++)foes.push(foe(i));hud()}
+function hud(){$('rank').textContent=rankText();$('num').textContent=(D.owner?'👑 शिवम किंग • ':'')+'आपका नंबर: '+D.num;if(net){$('stat').textContent='🌐 कमरा '+code+' • दोस्त '+mates.length+' • काटी '+kills+' • माँझा '+Math.ceil(hp)+'%';return}$('stat').textContent=(level%50?'':'⭐ ')+PLACE[Math.floor((level-1)/100)%10]+' • लेवल '+level+'/999 • कटी '+cut+'/'+need+' • लूटी '+loot+' • माँझा '+Math.ceil(hp)+'%'}
+function show(text,btn){play=false;for(const k in held){held[k]=0;$(k).classList.remove('on')}$('txt').style.whiteSpace='pre-line';$('txt').textContent=text+'\n\nलेवल '+level+' में नया: '+TN[T()];$('go').hidden=$('again').hidden=true;$('box').hidden=false;clearTimeout(window.tm);window.tm=setTimeout($('go').onclick,3000)}
+$('go').onclick=()=>{setup();play=true;$('box').hidden=true};
+$('again').onclick=()=>{level=1;save();$('go').onclick()};
+for(const k in held){const el=$(k),set=v=>{held[k]=v;el.classList.toggle('on',!!v)};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);set(1)};el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(0);el.oncontextmenu=e=>e.preventDefault()}
+const keys={ArrowUp:'pull',ArrowDown:'loose',ArrowLeft:'left',ArrowRight:'right'};
+onkeydown=e=>{if(keys[e.code]){e.preventDefault();held[keys[e.code]]=1}};onkeyup=e=>{if(keys[e.code])held[keys[e.code]]=0};
+function cross(a,b,p,q){const s=(u,v,w)=>(v[0]-u[0])*(w[1]-u[1])-(v[1]-u[1])*(w[0]-u[0]);return s(a,b,p)*s(a,b,q)<0&&s(p,q,a)*s(p,q,b)<0}
+function step(dt){
+ me.x+=((held.right-held.left)*150*D.sens*(T()==7?1.4:1)+Math.sin(t*.8)*(10+level%9*4)*(T()==1?3:1))*dt;
+ me.y+=(held.pull?-110:held.loose?100:T()==6?45:22)*dt;
+ me.x=Math.max(24,Math.min(W-24,me.x));me.y=Math.max(40,me.y);
+ const done=cut>=need;hit=false;
+ foes.forEach((f,i)=>{const w=t*f.s*f.dir*(T()==3?1.35:1)+f.p;f.x=Math.max(28,Math.min(W-28,f.cx+Math.sin(w)*f.rx+Math.sin(t*f.s2+f.q)*28));f.y=Math.max(40,f.cy+Math.cos(w*(1+n3(f)))*f.ry+Math.sin(t*f.s2*.7+f.q)*16);f.on=cross([W*MA,H-30],[me.x,me.y],[f.ax,H-30],[f.x,f.y]);
+  if(f.on&&!done&&!hit){hit=true;if(held.pull)f.hp-=dt*Math.max(.45,1.3-level/130)*(1+D.em/20)*(T()==4?.7:T()==5?1.5:1);else hp-=dt*(held.loose?4:10+Math.min(level,100)*.25)}
+  if(f.hp<=0){cut++;D.coins+=T()==2?20:10;kaiPoChe();falls.push({x:f.x,y:f.y,col:f.col,id:f.id,a:0});foes[i]=foe(cut+i)}});
+ falls.forEach(f=>{f.y+=(T()==9?18:34)*dt;f.x+=Math.sin(t*2+f.y/30)*30*dt;f.x=Math.max(24,Math.min(W-24,f.x));f.a=Math.sin(t*3+f.y/20)*.8;
+  if(Math.hypot(f.x-me.x,f.y-me.y)<46){f.got=true;loot++;gain(f.id);save();beep(990)}});
+ falls=falls.filter(f=>!f.got&&f.y<H-45);
+ if(done)me.y=Math.min(me.y,H-70);
+ if(net)netStep(dt);hud();
+ if(cut>=need&&!falls.length){if(level==999){level=1;save();show('🏆 सारे 999 लेवल पूरे! आप पतंगबाज़ी के उस्ताद हैं।','फिर से खेलो')}else{const bonus=(level%50?50:500);D.coins+=bonus;if(level%10==0)D.gems+=5;level++;save();beep(880);show('वो काटा! 🎉 लेवल पूरा हुआ। लूटी पतंगें: '+loot+' • इनाम '+bonus+' सिक्के','लेवल '+level+' खेलो')}}
+ else if(hp<=0){hp=0;hud();save();beep(160);show('आपकी पतंग कट गई!','दोबारा कोशिश करो')}
+ else if(me.y>H-60)show('पतंग छत पर गिर गई!','दोबारा कोशिश करो')
+}
+function pic(t,i){if(t=='m')return '<svg class="pic" viewBox="0 0 48 52"><path fill="#a5652e" d="M8 6h32v7H8zM8 39h32v7H8z"/><rect x="12" y="13" width="24" height="26" fill="'+MC[i%10]+'"/><path stroke="#0006" d="M12 19l24 4M12 27l24 4M12 34l24 3"/></svg>';const c2=document.createElement('canvas');c2.width=96;c2.height=104;const x=c2.getContext('2d');x.scale(1.7,1.7);kite(28,30,KC[i%10],0,i/10|0,x);return '<img class="pic" alt="पतंग" src="'+c2.toDataURL()+'">'}
+function kite(x,y,col,a,pt=0,ctx=g){const g=ctx;g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-28);g.lineTo(25,0);g.lineTo(0,27);g.lineTo(-25,0);g.closePath();g.fillStyle=col;g.fill();g.fillStyle='#0004';g.beginPath();g.moveTo(0,-28);g.lineTo(-25,0);g.lineTo(0,27);g.fill();g.fillStyle='#fff';
+ if(pt==1){g.beginPath();g.arc(0,0,9,0,7);g.fill()}if(pt==2)g.fillRect(-12,-4,24,8);if(pt==3){g.beginPath();g.moveTo(0,-28);g.lineTo(25,0);g.lineTo(0,0);g.fill()}
+ if(pt==4){g.font='22px system-ui';g.textAlign='center';g.fillText('★',0,10)}g.fillStyle=col;g.beginPath();g.moveTo(-7,27);g.lineTo(0,19);g.lineTo(7,27);g.fill();g.strokeStyle='#14233b';g.lineWidth=2;g.beginPath();g.moveTo(0,-28);g.lineTo(0,27);g.moveTo(-25,0);g.quadraticCurveTo(0,-25,25,0);g.stroke();g.restore()}
+const n3=f=>f.man%3*.5;
+const PANT=['#2b3a67','#f4f0e6','#5b3a29','#1f6f50','#222222'],SKIN=['#f1c29b','#d59a6c','#9c6644'],FIT=[['कुर्ता',10],['पैंट',5],['सिर',4],['रंग-रूप',3],['किरदार',3]],FN=[CN,['नीली','सफ़ेद','भूरी','हरी','काली'],['बाल','टोपी','पगड़ी','हेलमेट'],['गोरा','गेहुँआ','साँवला'],['लड़का','लड़की','दादा जी']];
+function man(x,f,name,ctx=g,base=H-2){const g=ctx,c=x-12,y=base,[sh,pa,cap,sk,who,st=0]=f;
+ const ball=(px,py,rx,ry,col)=>{const q=g.createRadialGradient(px-rx*.4,py-ry*.4,1,px,py,Math.max(rx,ry)*1.2);q.addColorStop(0,'#fff');q.addColorStop(.3,col);q.addColorStop(1,'#111');g.fillStyle=q;g.beginPath();g.ellipse(px,py,rx,ry,0,0,7);g.fill()};
+ const limb=(a,b,d,e,w,col)=>{g.lineCap='round';[['#0008',w+2,0],[col,w,0],['#fff5',w/3,-1]].forEach(([k,n,o])=>{g.strokeStyle=k;g.lineWidth=n;g.beginPath();g.moveTo(a+o,b);g.lineTo(d+o,e);g.stroke()})};
+ g.fillStyle='#0004';g.beginPath();g.ellipse(c,y,15,4,0,0,7);g.fill();
+ limb(c-3,y-18,c-6,y-3,6,PANT[pa]);limb(c+3,y-18,c+6,y-3,6,PANT[pa]);ball(c-7,y-2,5,3,'#333333');ball(c+7,y-2,5,3,'#333333');
+ limb(c-7,y-31,x,base-27,4,SKIN[sk]);
+ ball(c,y-27,10,13,KC[sh]);if(who==1){g.fillStyle=KC[sh];g.beginPath();g.moveTo(c-8,y-24);g.lineTo(c+8,y-24);g.lineTo(c+13,y-12);g.lineTo(c-13,y-12);g.fill();ball(c-11,y-47,5,8,'#2b1b12')}
+ deco(g,c,y,st,sh);
+ limb(c+7,y-33,x,base-29,4,KC[sh]);ball(x,base-28,3,3,SKIN[sk]);
+ ball(c,y-48,10,10,SKIN[sk]);
+ g.fillStyle='#14233b';g.fillRect(c+1,y-50,2,3);g.fillRect(c+6,y-50,2,3);if(who==2){g.fillStyle='#fff';g.fillRect(c,y-45,10,3)}else{g.strokeStyle='#7a2e2e';g.lineWidth=1;g.beginPath();g.arc(c+4,y-45,3,.3,2.8);g.stroke()}
+ const top=(col,ry,py)=>{const q=g.createLinearGradient(c-10,0,c+10,0);q.addColorStop(0,col);q.addColorStop(.35,'#ddd');q.addColorStop(.6,col);q.addColorStop(1,'#111');g.fillStyle=q;g.beginPath();g.ellipse(c,py,10.5,ry,0,Math.PI,7);g.fill()};
+ if(cap==0)top(who==2?'#bbbbbb':'#2b1b12',9,y-52);if(cap==1){top(KC[(sh+5)%10],9,y-52);ball(c+9,y-53,7,2.5,KC[(sh+5)%10])}if(cap==2){ball(c,y-57,12,7,KC[(sh+1)%10]);ball(c+2,y-62,4,4,KC[(sh+1)%10])}if(cap==3)top('#c99a00',13,y-50);
+ if(name){g.fillStyle='#fff';g.font='700 12px system-ui';g.textAlign='center';g.fillText(name,x+14,y-4)}}
+const ST=['सादा कुर्ता','धारीदार','बिंदीदार','शेरवानी','खेल जर्सी','जैकेट','दुपट्टा','शाही पोशाक'],OC=i=>(i*3)%10,OP=i=>i?80+(i%8)*60+(i/8|0)*40:0;
+function deco(g,c,y,st,sh){const b=(x,v,w,h,col)=>{g.fillStyle=col;g.fillRect(c+x,y+v,w,h)},gold='#ffd23f',alt=sh==1?'#d11f3a':'#fff';
+ if(st==1)for(let i=0;i<3;i++)b(-8,-34+i*6,16,2,alt);
+ if(st==2)for(let i=0;i<6;i++)b(-6+(i%3)*5,-33+(i/3|0)*8,3,3,alt);
+ if(st==3){b(-1,-37,2,22,gold);for(let i=0;i<3;i++)b(2,-33+i*6,2,2,gold);b(-6,-39,12,3,gold);b(-10,-17,20,4,KC[sh])}
+ if(st==4){b(-9,-36,18,3,alt);g.fillStyle=alt;g.font='700 12px system-ui';g.textAlign='center';g.fillText('7',c,y-22)}
+ if(st==5){b(-9,-36,6,20,'#222');b(3,-36,6,20,'#222');b(-3,-36,6,20,'#f4f0e6')}
+ if(st==6){g.strokeStyle=sh==6?gold:'#d11f3a';g.lineWidth=5;g.beginPath();g.moveTo(c-8,y-37);g.lineTo(c+8,y-18);g.lineTo(c+10,y-8);g.stroke()}
+ if(st==7){b(-9,-22,18,4,gold);b(-7,-37,14,3,gold);g.fillStyle=gold;g.font='11px system-ui';g.textAlign='center';g.fillText('★',c,y-25)}}
+function thumb(i){const c2=document.createElement('canvas');c2.width=96;c2.height=148;const x=c2.getContext('2d');x.scale(2,2);man(30,[OC(i),D.fit[1],D.fit[2],D.fit[3],D.fit[4],i%8],'',x,72);return '<img alt="कपड़े" style="width:48px;height:74px" src="'+c2.toDataURL()+'">'}
+function photo(){const c2=document.createElement('canvas');c2.width=180;c2.height=240;const x=c2.getContext('2d');x.scale(3,3);man(42,D.fit,'',x,74);return '<img alt="आपका खिलाड़ी" style="width:150px;display:block;margin:10px auto;background:linear-gradient(#9fd3f0,#fff1cf);border-radius:16px" src="'+c2.toDataURL()+'">'}
+const rnd=i=>{const v=Math.sin(i*127.1)*43758.5453;return v-Math.floor(v)},noise=x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return rnd(i)*(1-u)+rnd(i+1)*u},fbm=x=>noise(x)*.6+noise(x*2.3)*.3+noise(x*5.1)*.1;
+const leaf=document.createElement('canvas');leaf.width=leaf.height=16;{const x=leaf.getContext('2d'),q=x.createRadialGradient(5,5,1,8,8,8);q.addColorStop(0,'#c6f26b');q.addColorStop(.5,'#3f9d46');q.addColorStop(1,'#1c5a32');x.fillStyle=q;x.beginPath();x.ellipse(8,8,8,5,.6,0,7);x.fill()}
+function scenery(si){const k=Math.min(1,H/520),clock=performance.now()/1000,sx=W-55,night=si==3;
+ if(D.fx){g.save();g.globalCompositeOperation='lighter';g.fillStyle=night?'#8fa8ff0a':'#ffe9a012';for(let i=0;i<7;i++){const a=1.7+i*.22+Math.sin(clock*.3+i)*.04;g.beginPath();g.moveTo(sx,60);g.lineTo(sx+Math.cos(a)*H,60+Math.sin(a)*H);g.lineTo(sx+Math.cos(a+.08)*H,60+Math.sin(a+.08)*H);g.fill()}g.restore()}
+ g.save();g.translate(0,H);g.scale(k,k);const w=W/k;
+ [['#6f9fae','#3a3f70',295,70,.008],['#4f8a63','#252b52',260,45,.016]].forEach(([d,n,base,amp,fq],j)=>{g.fillStyle=night?n:d;g.beginPath();g.moveTo(0,0);for(let x=0;x<=w+8;x+=8)g.lineTo(x,-base-fbm(x*fq+j*9)*amp+30);g.lineTo(w,0);g.fill()});
+ const q=g.createLinearGradient(0,-235,0,-140);q.addColorStop(0,night?'#3b4a8c':si==2?'#ffb46b':'#8fdcf2');q.addColorStop(1,night?'#141d45':'#2479a8');g.fillStyle=q;g.fillRect(0,-235,w,110);
+ g.strokeStyle='#ffffff66';g.lineWidth=1.5;for(let row=0;row<9;row++){const y=-228+row*10;g.beginPath();for(let x=(row*37+clock*(9+row*2))%60-60;x<w;x+=60){g.moveTo(x,y+Math.sin(clock*2+x*.05+row)*2);g.quadraticCurveTo(x+9,y-3,x+18,y+Math.sin(clock*2+x*.07)*2)}g.stroke()}
+ g.fillStyle=night?'#fdf6d855':'#fff6b055';for(let i=0;i<14;i++){const y=-230+i*6,wd=8+i*2+Math.sin(clock*4+i)*7;g.fillRect(sx/k-wd/2,y,wd,2)}
+ for(let t0=0,x=14;x<w;x+=62,t0++){const cy=-222-rnd(t0)*14,R=18+rnd(t0+3)*9;g.fillStyle='#0003';g.beginPath();g.ellipse(x+8,-196,R,5,0,0,7);g.fill();g.fillStyle='#5b3a29';g.fillRect(x-3,cy,6,-196-cy);
+  for(let i=0;i<46;i++){const a=rnd(t0*50+i)*6.28,d=Math.sqrt(rnd(t0*70+i))*R;g.drawImage(leaf,x+Math.cos(a)*d-7+Math.sin(clock*1.5+i)*1.2,cy+Math.sin(a)*d*.75-7,14,14)}}
+ g.restore()}
+let parts=[];const bl=document.createElement('canvas'),bx=bl.getContext('2d');
+function fx(dt){if(!D.fx)return;const si=D.sky<0?(level-1)%4:D.sky,night=si==3;
+ if(parts.length<60&&Math.random()<.3)parts.push({x:Math.random()*W,y:night?H-60-Math.random()*150:0,vx:8+Math.random()*16,vy:night?-6:22,life:6,c:night?'#e8ff7a':['#ff9ab5','#ffd23f','#ff8a1f'][Math.random()*3|0]});
+ if(play)foes.filter(f=>f.on).forEach(f=>{const ax=W*MA,y0=H-30,a=me.x-ax,b=me.y-y0,c=f.x-f.ax,d=f.y-y0,u=((f.ax-ax)*d)/(a*d-b*c);for(let i=0;i<2;i++)parts.push({x:ax+a*u,y:y0+b*u,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,life:.4,c:'#fff3a0'})});
+ g.save();g.globalCompositeOperation='lighter';parts.forEach(q=>{q.x+=(q.vx+Math.sin(q.life*5)*10)*dt;q.y+=q.vy*dt;q.life-=dt;g.globalAlpha=Math.max(0,Math.min(1,q.life))*.8;g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,2.5,0,7);g.fill();if(night){g.globalAlpha*=.25;g.beginPath();g.arc(q.x,q.y,7,0,7);g.fill()}});g.restore();parts=parts.filter(q=>q.life>0&&q.y<H);
+ bl.width=W/8|0;bl.height=H/8|0;bx.drawImage(c,0,0,bl.width,bl.height);bx.globalCompositeOperation='multiply';bx.drawImage(bl,0,0);bx.drawImage(bl,0,0);
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=night?.32:.14;g.drawImage(bl,0,0,W,H);
+ g.globalAlpha=1;g.globalCompositeOperation='soft-light';const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,night?'#3050c0':'#4aa0ff');q.addColorStop(1,night?'#c060a0':'#ffb040');g.fillStyle=q;g.fillRect(0,0,W,H);g.restore()}
+function market(si){const night=si==3,dusk=si>1,k=Math.min(1,H/520),clock=performance.now()/1000;g.save();g.translate(0,H);g.scale(k,k);const w=W/k;
+ const box=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)},dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ for(let i=0,x=0;x<w;i++,x+=44){const h=135+(i*37)%25;box(x,-h,42,h,night?'#2b2f5e':dusk?'#9a5f7a':'#a9c7d9');if(i%3==0){g.fillStyle=g.fillStyle;dot(x+21,-h,14,night?'#2b2f5e':dusk?'#9a5f7a':'#a9c7d9')}}
+ const SHOP=[['जलेबी','#e9a23b','#d11f5a'],['पतंग भंडार','#2f7f75','#ffd23f'],['चाय','#c8553d','#1d4ed8'],['चूड़ी घर','#7b4f9e','#ff8a1f']],sw=Math.max(92,w/Math.ceil(w/120));
+ for(let i=0;i*sw<w;i++){const[n,wall,aw]=SHOP[i%4],x=i*sw,top=-128-(i%2)*14;box(x,top,sw-2,-top-34,wall);box(x+8,top+8,18,16,dusk?'#ffe27a':'#3b2340');box(x+sw-28,top+8,18,16,dusk&&i%2?'#ffe27a':'#3b2340');
+  box(x+6,top+30,sw-14,16,'#fff3d6');g.fillStyle='#3b2340';g.font='700 11px system-ui';g.textAlign='center';g.fillText(n,x+sw/2,top+42);
+  box(x+9,-76,sw-20,42,dusk?'#ffcf6b':'#5a3a35');for(let j=0;j<sw-8;j+=12){box(x+3+j,-82,12,10,j%24?'#fff':aw);dot(x+9+j,-72,6,j%24?'#fff':aw)}
+  box(x+14,-50,sw-30,16,'#8a5a32');for(let j=0;j<6;j++)dot(x+20+j*(sw-42)/5,-52,5,['#ff8a1f','#ffd23f','#2bb673','#d11f3a'][(i+j)%4])}
+ box(0,-34,w,34,night?'#3a3550':'#b9936c');
+ for(let i=0;i<6;i++){const dir=i%2?1:-1,x=((i*83+clock*(12+i*4)*dir)%(w+40)+w+40)%(w+40)-20,y=-16+(i%3)*4+Math.abs(Math.sin(clock*6+i))*-2;
+  box(x-4,y-8,3,8,'#2b3a67');box(x+1,y-8,3,8,'#2b3a67');box(x-6,y-22,12,15,KC[(i*3)%8]);dot(x,y-27,5,'#d59a6c');dot(x,y-29,4,'#2b1b12')}
+ const cx=w*.8;box(cx,-30,30,15,'#f4f0e6');box(cx+3,-16,4,9,'#8a7a6a');box(cx+23,-16,4,9,'#8a7a6a');dot(cx-2,-29,7,'#f4f0e6');dot(cx+14,-25,4,'#6b4a3a');
+ g.strokeStyle='#3b2340';g.lineWidth=1;g.beginPath();g.moveTo(0,-150);g.quadraticCurveTo(w/2,-112,w,-150);g.stroke();
+ for(let i=1;i<18;i++){const u=i/18,x=u*w,y=-150+76*u*(1-u);if(dusk){dot(x,y+4,7,'#ffe27a44');dot(x,y+4,3,'#fff3a0')}else{g.fillStyle=KC[i%8];g.beginPath();g.moveTo(x-6,y);g.lineTo(x+6,y);g.lineTo(x,y+11);g.fill()}}
+ if(night){g.fillStyle='#14103a44';g.fillRect(0,-200,w,200)}g.restore()}
+function line(ax,x,y,col){g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(ax,H-30);g.lineTo(x,y);g.stroke()}
+function draw(dt){
+ const si=D.sky<0?(level-1)%4:D.sky,gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,SKY[si]);gr.addColorStop(1,['#d8f3ff','#fff1cf','#ffd27a','#6b4a8f'][si]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle=si==3?'#fff6c955':'#fff3a066';g.beginPath();g.arc(W-55,60,38,0,7);g.fill();g.fillStyle=si==3?'#fdf6d8':'#ffd93b';g.beginPath();g.arc(W-55,60,24,0,7);g.fill();
+ if(si==3){g.fillStyle='#fff';for(let i=0;i<40;i++)g.fillRect(i*97%W,i*53%(H*.6),2,2)}
+ g.fillStyle=si==3?'#ffffff22':'#ffffffcc';for(let i=0;i<4;i++){const x=(i*170+t*(8+i*3))%(W+160)-80,y=70+i*89%220;g.beginPath();g.ellipse(x,y,46,15,0,0,7);g.ellipse(x+14,y-12,26,18,0,0,7);g.ellipse(x-20,y-6,20,13,0,0,7);g.fill()}
+ g.strokeStyle='#14233b99';g.lineWidth=2;for(let i=0;i<5;i++){const x=(t*35+i*28)%(W+200)-100,y=120+i%3*18,f=Math.sin(t*8+i)*5;g.beginPath();g.moveTo(x-8,y-f);g.quadraticCurveTo(x-3,y-4,x,y);g.quadraticCurveTo(x+3,y-4,x+8,y-f);g.stroke()}
+ scenery(si);market(si);
+ bg.forEach(b=>{g.save();const v=(.25+b.p/7)*(b.p>4.5?1:-1);g.translate(b.x*W+Math.sin(t*v+b.p)*(15+b.p*5),b.y*H+Math.cos(t*v*1.7+b.p*3)*(8+b.p*2));g.scale(.4,.4);kite(0,0,COL[b.p*7%5|0],Math.sin(t+b.p)*.3);g.restore()});
+ foes.forEach(f=>{line(f.ax,f.x,f.y,'#14233b');g.save();g.translate(f.x,f.y);if(T()==8)g.scale(.7,.7);kite(0,0,f.col,Math.cos(t*f.s+f.p)*.4,f.id/10|0);g.restore();
+  g.fillStyle='#14233b';g.fillRect(f.x-22,f.y-40,44,5);g.fillStyle='#fff';g.fillRect(f.x-22,f.y-40,44*Math.max(0,f.hp),5);
+  if(f.on){g.fillStyle=si==3?'#fff':'#14233b';g.font='700 20px system-ui';g.textAlign='center';g.fillText(held.pull?'✂ पेंच! काट रहे हो':'⚠ पेंच! खींचो',W/2,26)}});
+ drawMates();foes.forEach(f=>man(f.ax,[(f.man+1)%10,f.man%5,f.man%4,f.man%3,f.man%3,(f.man+2)%8]));man(W*MA,D.fit,nm(D.name)||'आप');line(W*MA,me.x,me.y,MC[D.em%10]);kite(me.x,me.y,KC[D.ek%10],(held.right-held.left)*.3,D.ek/10|0);
+ g.fillStyle='#fff';g.font='700 15px system-ui';g.textAlign='center';g.fillText('आप',me.x,me.y+46);
+ falls.forEach(f=>{kite(f.x,f.y,f.col,f.a,f.id/10|0);g.fillStyle='#14233b';g.fillText('लूटो!',f.x,f.y-34)})
+}
+function loop(ms){const dt=Math.min(.033,(ms-last)/1000);last=ms;if(play){t+=dt;step(dt)}draw(play?dt:0);fx(play?dt:0);if(Date.now()-gotAt<2500){g.fillStyle='#14233bdd';g.fillRect(10,H*.55,W-20,34);g.fillStyle='#fff';g.font='700 15px system-ui';g.textAlign='center';g.fillText(got,W/2,H*.55+22)}netSend();requestAnimationFrame(loop)}
+function start(){size();setup();show(net?'कमरा '+code+'। दोस्त को यह कोड भेजें। डोर भिड़ाकर "खींचो" दबाए रखें।':'अपनी डोर दूसरी पतंग की डोर से भिड़ाओ, फिर "खींचो" दबाकर रखो और काट दो! कटी पतंग को अपनी पतंग से छूकर लूटो।','लेवल '+level+' शुरू करो')}
+const info=(t,i)=>t=='k'?{n:CN[i%10]+' '+PN[i/10|0]+' पतंग',r:RN[i/10|0],c:KC[i%10],price:[100,150,300,800,20][i/10|0],gem:i>=40,sell:[40,60,150,400,800][i/10|0]}
+ :{n:CN[i%10]+' माँझा '+((i/10|0)+1),r:'ताकत +'+i*5+'%',c:MC[i%10],price:60+i*40,gem:false,sell:20+i*15};
+const owned=()=>['k','m'].flatMap(t=>Object.keys(D[t]).filter(i=>D[t][i]>0).map(i=>[t,+i]));
+const spare=(t,i)=>D[t][i]-(i==0?1:0);
+const btn=(a,x)=>'<button data-a="'+a+'">'+x+'</button>';
+const row=(t,i,extra,x)=>'<div class="it">'+pic(t,i)+'<span>'+x.n+'<br><small>'+x.r+extra+'</small></span>';
+function view(){const today=new Date().toDateString();let h=btn('close','✖ खेल पर लौटो')+'<div>🪙 '+D.coins+' • 💎 '+D.gems+'</div><div>'+[['play','🎮 खेलें'],['kshop','पतंग दुकान'],['mshop','माँझा दुकान'],['inv','मेरा सामान'],['wear','👕 कपड़े'],['sell','बेचो'],['daily','रोज़ का इनाम'],['set','सेटिंग्स']].map(a=>btn('tab:'+a[0],a[1])).join('')+'</div>';
+ if(tab=='wear')h+=photo()+FIT.map((a,i)=>i?'<div class="it"><span>'+a[0]+'</span>'+btn('fit:'+i,FN[i][D.fit[i]]+' ▶')+'</div>':'').join('')+'<h3>👕 कपड़ों की दुकान</h3>'+Array.from({length:40},(_,i)=>{const on=D.fit[0]==OC(i)&&(D.fit[5]||0)==i%8;return '<div class="it">'+thumb(i)+'<span>'+CN[OC(i)]+' '+ST[i%8]+'</span>'+btn('c:'+i,D.c[i]?(on?'✔ पहना है':'पहनो'):OP(i)+' 🪙')+'</div>'}).join('');
+ if(tab=='play')h+='<p>'+btn('solo','🧍 अकेले खेलो')+'</p><p>'+btn('host','🌐 दोस्तों के लिए नया कमरा')+'</p><p><input id="code" inputmode="numeric" maxlength="4" placeholder="कमरा कोड" style="font-size:18px;width:120px;padding:8px">'+btn('join','दोस्त के कमरे में जाओ')+'</p><p>'+(net?'आपका कमरा कोड: '+code+'<br>':'')+note+'</p>';
+ if(tab!='set'&&tab!='daily'&&tab!='wear'&&tab!='play')h+='<div class="shop">'+[1,12,23,34,45].map(i=>pic(tab=='mshop'?'m':'k',i)).join('')+'</div>';
+ if(tab=='kshop'||tab=='mshop'){const t=tab[0];for(let i=0;i<(t=='k'?50:30);i++){const x=info(t,i);h+=row(t,i,' • आपके पास ×'+(D[t][i]||0),x)+btn('buy:'+t+':'+i,x.price+(x.gem?' 💎':' 🪙'))+'</div>'}}
+ if(tab=='inv')owned().forEach(([t,i])=>{const x=info(t,i),on=D['e'+t]==i;h+=row(t,i,' • कीमत '+x.sell,x)+'×'+D[t][i]+btn('use:'+t+':'+i,on?'✔ लगी है':t=='k'?'🪁 उड़ाओ':'लगाओ')+'</div>'});
+ if(tab=='sell'){let total=0;h+=btn('all','सब चुनो');owned().filter(([t,i])=>spare(t,i)>0).forEach(([t,i])=>{const x=info(t,i),n=sel[t+i]||0;total+=n*x.sell;h+=row(t,i,' • '+x.sell+' 🪙 • ×'+D[t][i],x)+btn('n:'+t+':'+i+':-1','−')+n+btn('n:'+t+':'+i+':1','+')+'</div>'});
+  h+=ask?'<p>पक्का बेचें? '+total+' सिक्के मिलेंगे</p>'+btn('yes','हाँ, बेचो')+btn('no','नहीं'):total?btn('ask','चुना सामान बेचो ('+total+' 🪙)'):'<p>बेचने के लिए + से चुनें।</p>'}
+ if(tab=='daily')h+='<p>दिन '+(D.day%7+1)+': '+[100,200,300,500,700,1000,'खास Rare पतंग'][D.day%7]+'</p>'+(D.last==today?'<p>अगला इनाम '+(24-new Date().getHours())+' घंटे के अंदर (आधी रात के बाद)</p>':btn('claim','🎁 इनाम लो'));
+ if(tab=='set')h+=[['lang','भाषा / Language',['हिंदी','English','ગુજરાતી'][D.lang]],['lh','बाएँ हाथ का मोड',D.lh?'चालू':'बंद'],['big','बटन का आकार',D.big],['sens','कंट्रोल तेज़ी',D.sens+'×'],['vib','कंपन',D.vib?'चालू':'बंद'],['snd','आवाज़',D.snd?'चालू':'बंद'],['mus','संगीत',D.mus?'चालू':'बंद'],['fx','खास ग्राफ़िक्स',D.fx?'चालू':'बंद'],['sky','आसमान',['अपने आप','नीला','हल्का','शाम','रात'][D.sky+1]]].map(a=>'<div class="it"><span>'+a[1]+'</span>'+btn('set:'+a[0],a[2])+'</div>').join('')+btn('reset','सेटिंग्स रीसेट');
+ $('menu').innerHTML=h;tr($('menu'))}
+let wasPlay;
+$('mb').onclick=()=>{wasPlay=play;play=false;clearTimeout(window.tm);for(const k in held){held[k]=0;$(k).classList.remove('on')}tab='inv';sel={};ask=0;$('menu').hidden=false;view()};
+$('menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,p,i,d]=b.dataset.a.split(':');
+ if(a=='close'){$('menu').hidden=true;apply();if(wasPlay)play=true;else window.tm=setTimeout($('go').onclick,800);return}
+ if(a=='solo'){solo();return}if(a=='host'){goOnline(D.num);return}if(a=='join'){const v=$('code').value.trim();if(/^\d{4}$/.test(v))goOnline(v);else{note='4 अंकों का कोड लिखें';view()}return}
+ if(a=='tab'){tab=p;sel={};ask=0}
+ if(a=='buy'){const x=info(p,+i),m=x.gem?'gems':'coins';if(D[m]>=x.price){D[m]-=x.price;D[p][i]=(D[p][i]||0)+1;beep(880)}else b.textContent='कम हैं!';if(b.textContent=='कम हैं!')return}
+ if(a=='c'){const i=+p;if(!D.c[i]){if(D.coins<OP(i)){b.textContent='कम हैं!';return}D.coins-=OP(i);D.c[i]=1;beep(880)}D.fit[0]=OC(i);D.fit[5]=i%8}
+ if(a=='fit')D.fit[p]=(D.fit[p]+1)%FIT[p][1];
+ if(a=='use')D['e'+p]=+i;
+ if(a=='n')sel[p+i]=Math.max(0,Math.min(spare(p,+i),(sel[p+i]||0)+ +d)),ask=0;
+ if(a=='all')owned().forEach(([t,i])=>sel[t+i]=Math.max(0,spare(t,i)));
+ if(a=='ask')ask=1;if(a=='no')ask=0;
+ if(a=='yes'){owned().forEach(([t,i])=>{const n=sel[t+i]||0;D[t][i]-=n;D.coins+=n*info(t,i).sell;if(!D[t][i]&&D['e'+t]==i)D['e'+t]=0});sel={};ask=0;beep(880)}
+ if(a=='claim'){const n=D.day%7;if(n==6)D.k[20]=(D.k[20]||0)+1;else D.coins+=[100,200,300,500,700,1000][n];D.day++;D.last=new Date().toDateString();beep(990)}
+ if(a=='set'){if(p=='big')D.big=D.big>=23?16:D.big+(D.big==16?3:4);else if(p=='sens')D.sens=D.sens>=1.5?.75:D.sens+.25;else if(p=='sky')D.sky=D.sky>=3?-1:D.sky+1;else if(p=='lang'){D.lang=(D.lang+1)%3;setTimeout(()=>tr(document.body))}else D[p]=D[p]?0:1}
+ if(a=='reset')Object.assign(D,{sens:1,big:19,lh:0,vib:1,snd:1,mus:1,sky:-1});
+ save();apply();const y=$('menu').scrollTop;view();$('menu').scrollTop=y};
+const WORDS=`मेनू=Menu=મેનુ
+लेवल=Level=લેવલ
+से शुरू करो=: start again=થી શરૂ કરો
+खींचो (काटो)=Pull (cut)=ખેંચો (કાપો)
+ढील दो=Loosen=ઢીલ દો
+बाएँ=Left=ડાબે
+दाएँ=Right=જમણે
+गुलाबी=Pink=ગુલાબી
+पीली=Yellow=પીળી
+हरी=Green=લીલી
+बैंगनी=Purple=જાંબલી
+नारंगी=Orange=નારંગી
+नीली=Blue=વાદળી
+लाल=Red=લાલ
+फ़िरोज़ी=Teal=ફિરોજી
+काली=Black=કાળી
+सुनहरी=Golden=સોનેરી
+सादी=plain=સાદી
+गोल=dot=ગોળ
+पट्टी=stripe=પટ્ટી
+दोरंगी=two-tone=બે રંગી
+सितारा=star=તારો
+भारतीय गाँव=Indian Village=ભારતીય ગામ
+जयपुर=Jaipur=જયપુર
+मुंबई की छतें=Mumbai Rooftops=મુંબઈની છત
+उत्सव नगर=Festival City=ઉત્સવ નગર
+सूर्यास्त=Sunset=સૂર્યાસ્ત
+सर्दी का आसमान=Winter Sky=શિયાળાનું આકાશ
+हरा गाँव=Green Village=હરિયાળું ગામ
+स्वर्ण नगरी=Golden City=સુવર્ણ નગરી
+महान आकाश=Legend Sky=મહાન આકાશ
+पतंग लोक=Kite World=પતંગ લોક
+शांत हवा=Calm wind=શાંત પવન
+तेज़ हवा=Strong wind=તેજ પવન
+दोगुने सिक्के=Double coins=બમણા સિક્કા
+तेज़ विरोधी=Fast rivals=ઝડપી હરીફ
+मज़बूत विरोधी=Tough rivals=મજબૂત હરીફ
+आपका माँझा तेज़=Your manjha is stronger=તમારો માંજો તેજ
+भारी पतंग=Heavy kite=ભારે પતંગ
+फुर्तीली पतंग=Nimble kite=ચપળ પતંગ
+छोटी विरोधी पतंगें=Small rival kites=નાના હરીફ પતંગ
+लूट मेला=Loot fair=લૂંટ મેળો
+कटी पतंग धीरे गिरेगी=cut kites fall slowly=કપાયેલ પતંગ ધીમે પડશે
+जुड़ रहे हैं=Connecting=જોડાઈ રહ્યા છીએ
+कनेक्शन टूट गया=Connection lost=જોડાણ તૂટ્યું
+ऑनलाइन नहीं जुड़ पाए। दोस्त को इस गेम के=Could not connect. Invite your friend with this game’s=ઓનલાઇન જોડાયું નહીં. મિત્રને આ ગેમના
+से न्योता दें और दोनों साइन इन रहें।=button, and both stay signed in.=થી આમંત્રણ આપો અને બંને સાઇન ઇન રહો.
+दोस्त=Friend=મિત્ર
+कमरा=Room=રૂમ
+काटी=Cut=કાપી
+माँझा=Manjha=માંજો
+कटी=Cut=કાપી
+लूटी=Looted=લૂંટી
+में नया=new=માં નવું
+सारे=All=બધા
+लेवल पूरे! आप पतंगबाज़ी के उस्ताद हैं।=levels done! You are a kite master.=લેવલ પૂરા! તમે પતંગના ઉસ્તાદ છો.
+फिर से खेलो=Play again=ફરી રમો
+वो काटा!=Kai po che!=કાયપો છે!
+लेवल पूरा हुआ। लूटी पतंगें=Level complete. Kites looted=લેવલ પૂરું. લૂંટેલા પતંગ
+इनाम=Reward=ઇનામ
+सिक्के=coins=સિક્કા
+खेलो=Play=રમો
+आपकी पतंग कट गई!=Your kite was cut!=તમારો પતંગ કપાયો!
+दोबारा कोशिश करो=Try again=ફરી પ્રયાસ કરો
+पतंग छत पर गिर गई!=Kite fell on the roof!=પતંગ છત પર પડ્યો!
+पतंग=kite=પતંગ
+कुर्ता=Kurta=કુર્તો
+पैंट=Pants=પેન્ટ
+सिर=Head=માથું
+रंग-रूप=Skin=વર્ણ
+किरदार=Character=પાત્ર
+सफ़ेद=White=સફેદ
+भूरी=Brown=ભૂરી
+बाल=Hair=વાળ
+टोपी=Cap=ટોપી
+पगड़ी=Turban=પાઘડી
+हेलमेट=Helmet=હેલ્મેટ
+गोरा=Fair=ગોરો
+गेहुँआ=Wheatish=ઘઉંવર્ણો
+साँवला=Dusky=શ્યામ
+लड़का=Boy=છોકરો
+लड़की=Girl=છોકરી
+दादा जी=Grandpa=દાદાજી
+आपका खिलाड़ी=Your player=તમારો ખેલાડી
+पेंच! काट रहे हो=Tangle! You are cutting=પેચ! તમે કાપો છો
+पेंच! खींचो=Tangle! Pull=પેચ! ખેંચો
+आप=You=તમે
+लूटो!=Loot!=લૂંટો!
+। दोस्त को यह कोड भेजें। डोर भिड़ाकर=. Send this code to a friend. Cross strings and=. મિત્રને આ કોડ મોકલો. દોરી ભીડાવીને
+खींचो=Pull=ખેંચો
+दबाए रखें।=hold.=દબાવી રાખો.
+अपनी डोर दूसरी पतंग की डोर से भिड़ाओ, फिर=Cross your string with a rival’s, then=તમારી દોરી બીજા પતંગની દોરી સાથે ભીડાવો, પછી
+दबाकर रखो और काट दो! कटी पतंग को अपनी पतंग से छूकर लूटो।=and hold to cut it! Touch a cut kite to loot it.=દબાવી રાખી કાપો! કપાયેલ પતંગને અડીને લૂંટો.
+शुरू करो=Start=શરૂ કરો
+ताकत=Power=તાકાત
+खेल पर लौटो=Back to game=રમતમાં પાછા
+खेलें=Play=રમો
+पतंग दुकान=Kite shop=પતંગ દુકાન
+माँझा दुकान=Manjha shop=માંજા દુકાન
+मेरा सामान=My items=મારો સામાન
+कपड़े=Clothes=કપડાં
+बेचो=Sell=વેચો
+रोज़ का इनाम=Daily reward=રોજનું ઇનામ
+सेटिंग्स=Settings=સેટિંગ્સ
+अकेले खेलो=Play solo=એકલા રમો
+दोस्तों के लिए नया कमरा=New room for friends=મિત્રો માટે નવો રૂમ
+कमरा कोड=Room code=રૂમ કોડ
+दोस्त के कमरे में जाओ=Join friend=મિત્રના રૂમમાં જાઓ
+आपका कमरा कोड=Your room code=તમારો રૂમ કોડ
+आपके पास=You have=તમારી પાસે
+कीमत=Value=કિંમત
+लगी है=In use=વપરાશમાં
+उड़ाओ=Fly=ઉડાવો
+लगाओ=Use=વાપરો
+सब चुनो=Select all=બધું પસંદ કરો
+पक्का बेचें?=Sell for sure?=પાકું વેચવું?
+सिक्के मिलेंगे=coins you will get=સિક્કા મળશે
+हाँ, बेचो=Yes, sell=હા, વેચો
+नहीं=No=ના
+चुना सामान बेचो=Sell selected=પસંદ કરેલું વેચો
+बेचने के लिए=To sell,=વેચવા માટે
+से चुनें।=choose with +.=+ થી પસંદ કરો.
+दिन=Day=દિવસ
+खास=Special=ખાસ
+अगला इनाम=Next reward=આગલું ઇનામ
+घंटे के अंदर (आधी रात के बाद)=hours or less (after midnight)=કલાકમાં (મધરાત પછી)
+इनाम लो=Claim reward=ઇનામ લો
+बाएँ हाथ का मोड=Left-hand mode=ડાબા હાથનો મોડ
+चालू=On=ચાલુ
+बंद=Off=બંધ
+बटन का आकार=Button size=બટનનું કદ
+कंट्रोल तेज़ी=Control speed=કંટ્રોલ ઝડપ
+कंपन=Vibration=કંપન
+आवाज़=Sound=અવાજ
+आसमान=Sky=આકાશ
+अपने आप=Auto=આપોઆપ
+नीला=Blue=વાદળી
+हल्का=Light=આછું
+शाम=Evening=સાંજ
+रात=Night=રાત
+सेटिंग्स रीसेट=Reset settings=સેટિંગ્સ રીસેટ
+4 अंकों का कोड लिखें=Enter the 4-digit code=4 અંકનો કોડ લખો
+मिली=Got=મળી
+संगीत=Music=સંગીત
+जलेबी=Jalebi=જલેબી
+पतंग भंडार=Kite Store=પતંગ ભંડાર
+चाय=Tea=ચા
+चूड़ी घर=Bangles=બંગડી ઘર
+सादा कुर्ता=Plain kurta=સાદો કુર્તો
+धारीदार=Striped=પટ્ટાવાળો
+बिंदीदार=Dotted=ટપકાંવાળો
+शेरवानी=Sherwani=શેરવાની
+खेल जर्सी=Sports jersey=રમત જર્સી
+जैकेट=Jacket=જેકેટ
+दुपट्टा=Dupatta=દુપટ્ટો
+शाही पोशाक=Royal outfit=શાહી પોશાક
+कपड़ों की दुकान=Clothes shop=કપડાંની દુકાન
+पहना है=Wearing=પહેર્યું છે
+पहनो=Wear=પહેરો
+खास ग्राफ़िक्स=Special effects=ખાસ ગ્રાફિક્સ
+कम हैं!=Not enough!=ઓછા છે!`.split('\n').map(l=>l.split('=')).sort((a,b)=>b[0].length-a[0].length);
+function L(x){x=String(x);if(names.has(x))return x;if(!D.lang||!/[\u0900-\u097F]/.test(x))return x;for(const w of WORDS)if(x.includes(w[0]))x=x.split(w[0]).join(w[D.lang]);return x}
+const fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,a,b){fill.call(this,L(x),a,b)};
+function tr(n){if(n.nodeType==3){if(n.nodeValue!==n.out)n.src=n.nodeValue;const o=L(n.src);n.out=o;if(n.nodeValue!==o)n.nodeValue=o}else if(!/SCRIPT|STYLE/.test(n.nodeName)){if(n.placeholder)n.placeholder=D.lang?'Code':'कमरा कोड';n.childNodes.forEach(tr)}}
+new MutationObserver(m=>m.forEach(x=>tr(x.target))).observe(document.body,{childList:true,subtree:true,characterData:true});
+apply();tr(document.body);onresize=()=>{const w=W,h=H;size();if(!w||!h||!W||!H)return;const a=W/w,b=H/h;[me,...foes,...falls].forEach(o=>{o.x*=a;o.y*=b;if(o.cx!==undefined){o.cx*=a;o.rx*=a;o.ax*=a;o.cy*=b;o.ry*=b}})};const askName=()=>{play=false;clearTimeout(window.tm);$('pname').value=D.name||'';$('login').hidden=false};
+$('who').onclick=askName;
+$('signin').onclick=()=>{if(isKey($('pname').value.trim())){D.owner=1;D.num='7777';save();hud();$('pname').value=D.name||'';return}const n=nm($('pname').value);if(!n){$('pname').focus();return}D.name=n;save();$('login').hidden=true;$('menu').hidden=true;start()};
+$('pname').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('signin').onclick()};
+if(!D.num||(D.num=='7777'&&!D.owner)){while(D.num=='7777'||!D.num)D.num=String(1000+Math.random()*9000|0);save()}
+const isKey=t=>[...t].reduce((v,c)=>(v*31+c.charCodeAt(0))%1000000007,7)==850647368;
+start();if(!nm(D.name))askName();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
